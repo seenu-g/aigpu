@@ -6,7 +6,8 @@ import jax
 import jax.numpy as jnp
 from jax.experimental import pallas as pl
 
-# NEW 1: Query the active GPU's on-chip shared memory (LDS) at runtime
+# NEW 1: Query the active GPU's on-chip shared memory (LDS) at runtime and 
+# automatically chooses the largest safe tile (64 × 64)
 def pick_optimal_tile(dtype_bytes: int = 4) -> int:
     device = jax.devices()[0]
     max_lds_bytes = getattr(device, "shared_memory_per_block", 65536)
@@ -153,3 +154,25 @@ if __name__ == "__main__":
 # Without Tiles (No Fast Memory Reuse): Each block would try to pull huge amounts of data straight from slow main RAM—or overflow the 64 KB on-chip scratchpad (which triggered your Shared memory size limit exceeded exception).
 
 # Blocks divide the work across your GPU cores; Tiles divide the data so it fits inside fast on-chip memory
+
+# We divide the 512 × 512 output into an 8 × 8 chessboard (64 tiles of 64 × 64) for three practical hardware reasons: preventing race conditions, maximizing parallel GPU core usage, and fitting inside your GPU's fast on-chip memory.
+
+# 1. Zero Race Conditions (Output-Stationary Ownership)
+# In parallel computing, the biggest danger is two GPU cores trying to write to the same memory address at the same time (which caused your earlier 256.0 bug).
+# • By dividing the output matrix C into 64 separate 64 × 64 squares, every GPU block owns its own private territory.
+# • Block (0, 0) only writes to the top-left square; Block (7, 7) only writes to the bottom-right square. No block ever interferes with another, so all 64 can run at full speed without locks or waiting.
+
+# 2. Keeping All Your Radeon 8060S Compute Units Busy
+# Your GPU has 40 Compute Units (2,560 stream processors) designed to run thousands of threads in parallel.
+# • If you didn't split the matrix into blocks, 39 of your 40 compute units would sit idle while 1 compute unit did all the work.
+# • Splitting the output into 64 independent blocks (8 × 8) gives the GPU scheduler more than enough parallel tasks to feed all 40 compute units simultaneously.
+
+# 3. Massive Data Reuse (Saving Memory Bandwidth)
+# Reading data from main RAM is the slowest part of GPU computing. Splitting the output into 64 × 64 tiles instead of computing individual pixels one by one saves huge amounts of memory traffic:
+# • To compute 1 single element of C, you have to read an entire row of A (512 numbers) and an entire column of B (512 numbers) = 1,024 memory reads for 1 math operation.
+# • When a block loads a 64 × 64 tile of A and a 64 × 64 tile of B into its fast on-chip LDS scratchpad, it reuses those same numbers 64 times to calculate 4,096 output elements (64 × 64) in one go—cutting main memory reads by 64×.
+
+# Why 64 × 64 Specifically (Instead of 4 × 4 or 256 × 256)?
+# • Too small (e.g., 4 × 4 tiles = 128 × 128 grid): Too little data reuse per memory fetch, and launches 16,384 tiny blocks with extra scheduling overhead.
+# • Too large (e.g., 256 × 256 tiles = 2 × 2 grid): Only launches 4 blocks (leaving 36 of your 40 GPU compute units idle!) and overflows your 64 KB on-chip LDS scratchpad.
+# • 64 × 64 tiles (8 × 8 grid = 64 blocks): Hits the hardware sweet spot—enough blocks to saturate all 40 compute units, while keeping each tile (16 KB) small enough to fit comfortably inside your 64 KB LDS limit.
