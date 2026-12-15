@@ -1,9 +1,10 @@
 # Security audit of Python files, using a model on the GPU
 
-Finds every Python file in a folder, has a language model review them in parallel
+Finds every Python file and Jupyter notebook in a folder or a GitHub repository, has a language model review them in parallel
 on the GPU, and prints one report ranked by severity.
 
 ```
+source.py     --> opens the folder, or downloads the GitHub repository
 scanner.py    --> finds the files, splits long ones, marks risky lines (CPU)
   worker.py   --> the model reviews each piece (GPU), several at once
   reporter.py --> shows progress, then the ranked report
@@ -12,7 +13,9 @@ scanner.py    --> finds the files, splits long ones, marks risky lines (CPU)
 | File | Role |
 | --- | --- |
 | `orchestrator.py` | Start here. Runs everything |
+| `source.py` | Opens a folder, or downloads a repository and deletes it afterwards |
 | `scanner.py` | Ordinary code: finds files and marks lines such as `os.system` |
+| `notebook.py` | Turns the code cells of a notebook into Python for the scanner |
 | `worker.py` | Sends one piece to the model and checks the answer |
 | `reporter.py` | Collects the results and writes the report |
 | `prompts.py` | The instructions and the answer format |
@@ -56,14 +59,19 @@ check this for you.
 
 ```bash
 python3 orchestrator.py ~/aigpu/first
-python3 orchestrator.py ~/aigpu/first --workers 1
+python3 orchestrator.py https://github.com/OWNER/REPO
+python3 orchestrator.py https://github.com/OWNER/REPO/tree/BRANCH/FOLDER
 python3 orchestrator.py ~/aigpu/first --output report.md
 ```
+
+You can give several folders or links at once and get one report. A repository is
+downloaded as a zip into a temporary folder and deleted before the review starts. Only
+its `.py` and `.ipynb` files are unpacked, and none of its code is run. Private repositories do not work.
 
 | Option | Meaning | Default |
 | --- | --- | --- |
 | `--workers` | Pieces to review at once | 4 |
-| `--no-hints` | Do not show the scanner's hints to the model | Hints are shown |
+| `--hints` | Show the scanner's hints to the model | Not shown |
 | `--output` | Also save the report to this file | Not saved |
 
 If the server is not at `http://127.0.0.1:8080`, for example because that port is
@@ -87,17 +95,18 @@ The report may quote secrets found in the code, so take care where you share it.
 
 ```bash
 python3 evaluate.py
-python3 evaluate.py --no-hints
+python3 evaluate.py --hints
 ```
 
 This audits six sample files with 11 known problems; three of the files are safe. It
-prints what was found, what was missed and the false alarms, for the scanner alone and
-for the model. Run it after changing the model or `prompts.py`. Six small files are a
+prints what was found, what was missed and the false alarms, for the scanner alone, the
+model alone, and both together. Run it after changing the model or `prompts.py`. Six small files are a
 quick check, not proof that the auditor is reliable.
 
 ## Limits
 
-- Python files only.
+- Python only. In notebooks, only code cells are checked, not saved outputs or text.
+- In a GitHub link, branch names containing `/` are not supported.
 - Each piece is reviewed alone, so problems that span several files can be missed.
 - Virtual environments and folders such as `build` and `node_modules` are skipped.
 
@@ -119,7 +128,10 @@ Score from `evaluate.py` (6 files, 11 known problems):
 | | Found | False alarms |
 | --- | --- | --- |
 | Scanner alone | 6 of 11 | 0 |
-| Model | 9 of 11 | 0 |
+| Model, shown the scanner's hints | 9 of 11 | 0 |
+| Model, without hints | 10 of 11 | 0 |
+| Scanner and model without hints, together | 11 of 11 | 0 |
 
-The model missed a path traversal in `web_app.py` and a predictable reset code in
-`accounts.py`. In `~/aigpu/first` (20 files) it reported no problems.
+**The two work better independently.** Shown the hints, the model confirmed them and missed
+two other problems. Without them it found both, and the one it then missed is always caught
+by the scanner. So hints are off by default. This rests on few runs and small samples.

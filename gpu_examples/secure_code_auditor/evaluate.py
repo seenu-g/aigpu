@@ -1,9 +1,9 @@
 """Score the auditor on samples/, where the right answers are known.
 
     python3 evaluate.py
-    python3 evaluate.py --no-hints
+    python3 evaluate.py --hints
 
-Compares the scanner alone with the model, so you can see what the model adds.
+Scores the scanner alone, the model alone, and both together as in the report.
 """
 import argparse
 import asyncio
@@ -71,19 +71,20 @@ def score(title: str, reported: set[tuple[str, int]], expected: dict) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Score the auditor on the samples.")
     parser.add_argument("--workers", type=int, default=4)
-    parser.add_argument("--no-hints", action="store_true",
-                        help="do not show the scanner's hints to the model")
+    parser.add_argument("--hints", action="store_true",
+                        help="show the scanner's hints to the model (it found less with them)")
     args = parser.parse_args()
 
     expected = expected_lines()
     pieces = [piece for name in ANSWERS for piece in scanner.scan(SAMPLES / name)[0]]
     print(f"Model: {worker.check_server(args.workers)}")
-    results = asyncio.run(orchestrator.review_all(pieces, args.workers, not args.no_hints))
+    results = asyncio.run(orchestrator.review_all(pieces, args.workers, args.hints))
 
     hints = {(Path(p["file"]).name, h["line"]) for p in pieces for h in p["hints"]}
     findings = {(Path(r["piece"]["file"]).name, f["line"] or 0) for r in results for f in r["findings"]}
     score("Scanner alone", hints, expected)
-    score("Model without hints" if args.no_hints else "Model with hints", findings, expected)
+    score("Model with hints" if args.hints else "Model alone", findings, expected)
+    score("Both together", hints | findings, expected)
     failed = sum(bool(r["error"]) for r in results)
     if failed:
         print(f"\n{failed} pieces failed, so the model's score is incomplete.")

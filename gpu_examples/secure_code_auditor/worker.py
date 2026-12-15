@@ -72,7 +72,7 @@ def _review(piece: dict, use_hints: bool) -> dict:
     return {"findings": findings, "tokens": reply["usage"]["completion_tokens"]}
 
 
-async def review(piece: dict, use_hints: bool = True) -> dict:
+async def review(piece: dict, use_hints: bool = False) -> dict:
     """Never raises: one bad piece must not stop the audit, but it must be reported."""
     result = {"piece": piece, "findings": [], "tokens": 0, "seconds": 0.0, "error": None}
     t0 = time.perf_counter()
