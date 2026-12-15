@@ -63,6 +63,7 @@ python3 orchestrator.py ~/aigpu/first --output report.md
 | Option | Meaning | Default |
 | --- | --- | --- |
 | `--workers` | Pieces to review at once | 4 |
+| `--no-hints` | Do not show the scanner's hints to the model | Hints are shown |
 | `--output` | Also save the report to this file | Not saved |
 
 If the server is not at `http://127.0.0.1:8080`, for example because that port is
@@ -86,6 +87,7 @@ The report may quote secrets found in the code, so take care where you share it.
 
 ```bash
 python3 evaluate.py
+python3 evaluate.py --no-hints
 ```
 
 This audits six sample files with 11 known problems; three of the files are safe. It

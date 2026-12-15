@@ -40,7 +40,11 @@ def check_server(workers: int) -> str:
     return os.path.basename(info.get("model_path") or "unknown")
 
 
-def _review(piece: dict) -> dict:
+def _review(piece: dict, use_hints: bool) -> dict:
+    if use_hints:
+        hints = json.dumps(piece["hints"]) if piece["hints"] else "none"
+    else:
+        hints = "not given for this review"
     reply = _call("/v1/chat/completions", {
         "temperature": 0,
         "max_tokens": MAX_ANSWER,
@@ -54,8 +58,7 @@ def _review(piece: dict) -> dict:
             {"role": "system", "content": prompts.SYSTEM},
             {"role": "user", "content": prompts.USER.format(
                 file=piece["file"], first=piece["first"], last=piece["last"],
-                hints=json.dumps(piece["hints"]) if piece["hints"] else "none",
-                code=piece["code"])},
+                hints=hints, code=piece["code"])},
         ],
     })
     choice = reply["choices"][0]
@@ -69,13 +72,13 @@ def _review(piece: dict) -> dict:
     return {"findings": findings, "tokens": reply["usage"]["completion_tokens"]}
 
 
-async def review(piece: dict) -> dict:
+async def review(piece: dict, use_hints: bool = True) -> dict:
     """Never raises: one bad piece must not stop the audit, but it must be reported."""
     result = {"piece": piece, "findings": [], "tokens": 0, "seconds": 0.0, "error": None}
     t0 = time.perf_counter()
     try:
         # A separate thread lets the other workers keep going while the GPU answers.
-        result.update(await asyncio.to_thread(_review, piece))
+        result.update(await asyncio.to_thread(_review, piece, use_hints))
     except Exception as error:
         result["error"] = f"{type(error).__name__}: {error}"
     result["seconds"] = time.perf_counter() - t0  # failed pieces take time too

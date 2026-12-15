@@ -19,20 +19,20 @@ import scanner
 import worker
 
 
-async def run_worker(piece_queue: asyncio.Queue, result_queue: asyncio.Queue) -> None:
+async def run_worker(piece_queue: asyncio.Queue, result_queue: asyncio.Queue, use_hints: bool) -> None:
     """Take the next piece until none are left."""
     while not piece_queue.empty():
         piece = piece_queue.get_nowait()
-        result_queue.put_nowait(await worker.review(piece))
+        result_queue.put_nowait(await worker.review(piece, use_hints))
 
 
-async def review_all(pieces: list[dict], workers: int) -> list[dict]:
+async def review_all(pieces: list[dict], workers: int, use_hints: bool = True) -> list[dict]:
     piece_queue, result_queue = asyncio.Queue(), asyncio.Queue()
     for piece in pieces:
         piece_queue.put_nowait(piece)
     results, *_ = await asyncio.gather(
         reporter.collect(result_queue, len(pieces)),
-        *(run_worker(piece_queue, result_queue) for _ in range(workers)),
+        *(run_worker(piece_queue, result_queue, use_hints) for _ in range(workers)),
     )
     return results
 
@@ -41,6 +41,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Security audit of Python files on the GPU.")
     parser.add_argument("folder", help="folder to audit, including subfolders")
     parser.add_argument("--workers", type=int, default=4, help="pieces to review at once (default 4)")
+    parser.add_argument("--no-hints", action="store_true",
+                        help="do not show the scanner's hints to the model")
     parser.add_argument("--output", help="also save the report to this file")
     args = parser.parse_args()
     if not Path(args.folder).is_dir():
@@ -64,7 +66,7 @@ def main() -> None:
 
     print(f"Model: {worker.check_server(args.workers)}")
     t0 = time.perf_counter()
-    results = asyncio.run(review_all(pieces, args.workers))
+    results = asyncio.run(review_all(pieces, args.workers, not args.no_hints))
     seconds = time.perf_counter() - t0
 
     report = reporter.make_report(results, notes, len(files))
