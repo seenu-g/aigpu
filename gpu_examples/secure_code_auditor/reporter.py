@@ -33,7 +33,7 @@ def make_report(results: list[dict], notes: list[str], file_count: int) -> str:
     for _, file, line, f in findings:
         out += [f"### {f['severity'].upper()}: {f['issue']}",
                 f"- Where: {file}:{line or '? (line not confirmed)'}",
-                f"- Why: {f['reason']}", f"- Fix: {f['fix']}", ""]
+                f"- Untrusted input: {f['input']}", f"- Why: {f['reason']}", f"- Fix: {f['fix']}", ""]
     if not findings:
         out += ["None.", ""]
 

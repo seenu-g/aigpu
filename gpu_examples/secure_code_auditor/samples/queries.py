@@ -1,4 +1,3 @@
-"""Safe code for testing the auditor. It should report nothing here."""
 import ast
 import sqlite3
 

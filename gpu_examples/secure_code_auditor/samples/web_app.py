@@ -1,4 +1,3 @@
-"""Deliberately unsafe code for testing the auditor. Never run or copy this."""
 import os
 import pickle
 import sqlite3

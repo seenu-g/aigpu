@@ -16,6 +16,7 @@ scanner.py    --> finds the files, splits long ones, marks risky lines (CPU)
 | `worker.py` | Sends one piece to the model and checks the answer |
 | `reporter.py` | Collects the results and writes the report |
 | `prompts.py` | The instructions and the answer format |
+| `evaluate.py` | Scores the auditor on `samples/`, where the answers are known |
 | `samples/` | Unsafe and safe code for testing the auditor |
 | `parallel_code_auditor.py` | The first version, kept for reference |
 
@@ -65,7 +66,12 @@ python3 orchestrator.py ~/aigpu/first --output report.md
 | `--workers` | Pieces to review at once | 4 |
 | `--output` | Also save the report to this file | Not saved |
 
-If the server is not at `http://127.0.0.1:8080`, set `LLAMA_URL` to its address.
+If the server is not at `http://127.0.0.1:8080`, for example because that port is
+taken, start it with `--port 8081` and tell the auditor:
+
+```bash
+export LLAMA_URL=http://127.0.0.1:8081
+```
 
 ## Reading the report
 
@@ -77,15 +83,16 @@ If the server is not at `http://127.0.0.1:8080`, set `LLAMA_URL` to its address.
 
 The report may quote secrets found in the code, so take care where you share it.
 
-## Check that it works
-
-`samples/known_problems.py` has four deliberate problems: command injection, SQL
-injection, unsafe pickle loading and path traversal. The scanner marks the first
-three; only the model can find the fourth. `samples/safe.py` should have none.
+## Check how good it is
 
 ```bash
-python3 orchestrator.py samples
+python3 evaluate.py
 ```
+
+This audits six sample files with 11 known problems; three of the files are safe. It
+prints what was found, what was missed and the false alarms, for the scanner alone and
+for the model. Run it after changing the model or `prompts.py`. Six small files are a
+quick check, not proof that the auditor is reliable.
 
 ## Limits
 
@@ -95,4 +102,17 @@ python3 orchestrator.py samples
 
 ## Results
 
-Not measured yet. Compare `Review time` with `--workers 1` and `--workers 4`.
+Radeon 8060S, llama.cpp, Qwen3-Coder-30B Q4_K_M, 4 slots, 20 files in 23 pieces.
+
+| Workers | Review time |
+| --- | --- |
+| 1 | 25.5 s |
+| 4 | 24.1 s |
+
+**More workers barely helped.** Nearly all the time goes into reading code, and the model
+reads many words at once, so one request can already fill the GPU. Extra workers should
+help more when the answers are long, because answers are written one word at a time.
+
+With the first prompt and two sample files, the model found 3 of 4 problems. It missed a
+path traversal and raised one false alarm. The scanner alone found the same 3. The prompt
+and samples have changed since then, and the new version has not been measured yet.
