@@ -123,7 +123,7 @@ int main(int argc, char** argv) {
     printf("RESULT %llu %u %u %.3f\n", (unsigned long long)primes,
            h_result.smallest, h_result.largest, seconds);
 
-    // Known answers, checked against the sieve in prime_example.py.
+    // Known answers, checked against a separate CPU sieve.
     const uint64_t known[][3] = {
         {0, 10000000, 664579},
         {1000000000, 1100000000, 4814936},

@@ -1,54 +1,55 @@
 """Worker: sends one piece of code to the model on the GPU and checks the answer."""
 import asyncio
 import json
+import os
 import time
 import urllib.error
 import urllib.request
 
 import prompts
 
-OLLAMA_URL = "http://localhost:11434"
-CONTEXT = 8192      # tokens the model can hold for one piece: code plus answer
+SERVER_URL = os.environ.get("LLAMA_URL", "http://127.0.0.1:8080").rstrip("/")
+CONTEXT = 8192      # tokens each slot needs for one piece: code plus answer
 MAX_ANSWER = 1500   # tokens kept for the answer
 TIMEOUT = 600       # seconds
 
 
-def _post(path: str, body: dict) -> dict:
-    request = urllib.request.Request(
-        OLLAMA_URL + path, json.dumps(body).encode(), {"Content-Type": "application/json"})
+def _call(path: str, body: dict | None = None) -> dict:
+    data = None if body is None else json.dumps(body).encode()
+    request = urllib.request.Request(SERVER_URL + path, data, {"Content-Type": "application/json"})
     try:
         with urllib.request.urlopen(request, timeout=TIMEOUT) as reply:
             return json.load(reply)
     except urllib.error.HTTPError as error:
-        raise RuntimeError(f"Ollama said: {error.read().decode(errors='replace')}") from error
+        raise RuntimeError(f"the server said: {error.read().decode(errors='replace')}") from error
 
 
-def require_gpu(model: str) -> None:
-    """Load the model, and stop the program unless all of it is on the GPU."""
+def check_server(workers: int) -> str:
+    """Stop early if llama-server is not ready for this job. Returns the model's name."""
     try:
-        _post("/api/generate", {"model": model, "options": {"num_ctx": CONTEXT}})
-        with urllib.request.urlopen(OLLAMA_URL + "/api/ps", timeout=30) as reply:
-            loaded = json.load(reply)["models"]
+        info = _call("/props")
     except (OSError, RuntimeError) as error:
-        raise SystemExit(f"Cannot load {model}: {error}\nIs Ollama running? Try: ollama pull {model}")
-    wanted = model if ":" in model else model + ":latest"
-    for item in loaded:
-        if item["name"] == wanted:
-            if item["size_vram"] >= item["size"]:
-                return
-            percent = 100 * item["size_vram"] // item["size"]
-            raise SystemExit(f"{model} is only {percent}% on the GPU. Use a smaller model or fewer workers.")
-    raise SystemExit(f"Ollama did not load {model}.")
+        raise SystemExit(f"Cannot use llama-server at {SERVER_URL}: {error}\nSee README.md to start it.")
+    slots = info["total_slots"]
+    context = info["default_generation_settings"]["n_ctx"]
+    if context < CONTEXT:
+        raise SystemExit(f"Each slot holds {context} tokens but {CONTEXT} are needed. "
+                         f"Restart llama-server with: -np {slots} -c {slots * CONTEXT}")
+    if slots < workers:
+        print(f"Note: the server has {slots} slots for {workers} workers, so some requests will wait.")
+    return os.path.basename(info.get("model_path") or "unknown")
 
 
-def _review(piece: dict, model: str) -> dict:
-    t0 = time.perf_counter()
-    reply = _post("/api/chat", {
-        "model": model,
-        "stream": False,
-        "think": False,
-        "format": prompts.ANSWER_SCHEMA,  # forces valid JSON in this shape
-        "options": {"temperature": 0, "num_ctx": CONTEXT, "num_predict": MAX_ANSWER},
+def _review(piece: dict) -> dict:
+    reply = _call("/v1/chat/completions", {
+        "temperature": 0,
+        "max_tokens": MAX_ANSWER,
+        "cache_prompt": False,  # no reuse from earlier runs, so timings are comparable
+        "chat_template_kwargs": {"enable_thinking": False},
+        "response_format": {  # forces valid JSON in this shape
+            "type": "json_schema",
+            "json_schema": {"name": "audit", "strict": True, "schema": prompts.ANSWER_SCHEMA},
+        },
         "messages": [
             {"role": "system", "content": prompts.SYSTEM},
             {"role": "user", "content": prompts.USER.format(
@@ -57,24 +58,25 @@ def _review(piece: dict, model: str) -> dict:
                 code=piece["code"])},
         ],
     })
-    if reply.get("done_reason") == "length":
+    choice = reply["choices"][0]
+    if choice["finish_reason"] == "length":
         raise RuntimeError("the answer was cut off")
-    findings = json.loads(reply["message"]["content"])["findings"]
+    findings = json.loads(choice["message"]["content"])["findings"]
     for finding in findings:
         # Models sometimes invent line numbers. None means "could not be confirmed".
         if not piece["first"] <= finding["line"] <= piece["last"]:
             finding["line"] = None
-    return {"findings": findings, "tokens": reply.get("eval_count", 0),
-            "seconds": time.perf_counter() - t0}
+    return {"findings": findings, "tokens": reply["usage"]["completion_tokens"]}
 
 
-async def review(piece: dict, model: str) -> dict:
+async def review(piece: dict) -> dict:
     """Never raises: one bad piece must not stop the audit, but it must be reported."""
     result = {"piece": piece, "findings": [], "tokens": 0, "seconds": 0.0, "error": None}
+    t0 = time.perf_counter()
     try:
         # A separate thread lets the other workers keep going while the GPU answers.
-        result.update(await asyncio.to_thread(_review, piece, model))
+        result.update(await asyncio.to_thread(_review, piece))
     except Exception as error:
         result["error"] = f"{type(error).__name__}: {error}"
+    result["seconds"] = time.perf_counter() - t0  # failed pieces take time too
     return result
-
