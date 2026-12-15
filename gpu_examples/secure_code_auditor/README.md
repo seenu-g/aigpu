@@ -18,14 +18,13 @@ scanner.py    --> finds the files, splits long ones, marks risky lines (CPU)
 | `prompts.py` | The instructions and the answer format |
 | `evaluate.py` | Scores the auditor on `samples/`, where the answers are known |
 | `samples/` | Unsafe and safe code for testing the auditor |
-| `parallel_code_auditor.py` | The first version, kept for reference |
+| `parallel_code_auditor.py` | Old first version, no longer used |
 
 ## Needs
 
 - [llama.cpp](https://github.com/ggml-org/llama.cpp) built with GPU support
 - A GPU that can hold the model (about 18 GB, plus working memory)
-- Python 3.10 or newer, with no extra packages (only the first version needs
-  `openai` and Ollama)
+- Python 3.10 or newer, with no extra packages
 
 ## Start the model
 
@@ -113,6 +112,12 @@ Radeon 8060S, llama.cpp, Qwen3-Coder-30B Q4_K_M, 4 slots, 20 files in 23 pieces.
 reads many words at once, so one request can already fill the GPU. Extra workers should
 help more when the answers are long, because answers are written one word at a time.
 
-With the first prompt and two sample files, the model found 3 of 4 problems. It missed a
-path traversal and raised one false alarm. The scanner alone found the same 3. The prompt
-and samples have changed since then, and the new version has not been measured yet.
+Score from `evaluate.py` (6 files, 11 known problems):
+
+| | Found | False alarms |
+| --- | --- | --- |
+| Scanner alone | 6 of 11 | 0 |
+| Model | 9 of 11 | 0 |
+
+The model missed a path traversal in `web_app.py` and a predictable reset code in
+`accounts.py`. In `~/aigpu/first` (20 files) it reported no problems.
