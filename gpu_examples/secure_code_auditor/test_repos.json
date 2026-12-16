@@ -1,0 +1,122 @@
+[
+  {
+    "link": "https://github.com/seenu-g/Experiments/tree/62b9e42c966c10a540bda6c7febf94054c44a0de/py_examples",
+    "real": [
+      "seenu-g/Experiments/py_examples/mongodb.py:4"
+    ],
+    "false_alarms": [
+      "seenu-g/Experiments/py_examples/csv_read_write.py:9",
+      "seenu-g/Experiments/py_examples/csv_read_write.py:23",
+      "seenu-g/Experiments/py_examples/file_read_write.py:9",
+      "seenu-g/Experiments/py_examples/file_read_write.py:15",
+      "seenu-g/Experiments/py_examples/file_read_write.py:22",
+      "seenu-g/Experiments/py_examples/file_read_write.py:23",
+      "seenu-g/Experiments/py_examples/func.py:21",
+      "seenu-g/Experiments/py_examples/func.py:33",
+      "seenu-g/Experiments/py_examples/words.py:32",
+      "seenu-g/Experiments/py_examples/pandas/apply_pandas.py:10"
+    ],
+    "files": 82,
+    "pieces": 80,
+    "scanner": [
+      "seenu-g/Experiments/py_examples/db_webapp.py:25 app.config['DEBUG'] = True: debug mode is on",
+      "seenu-g/Experiments/py_examples/mongodb.py:4 password written in the code?",
+      "seenu-g/Experiments/py_examples/numpy/minst/train_test_minst.ipynb code cell 13, line 4 torch.load without weights_only=True: may run code hidden in the file",
+      "seenu-g/Experiments/py_examples/numpy/minst/train_test_minst.ipynb code cell 13, line 7 torch.load without weights_only=True: may run code hidden in the file",
+      "seenu-g/Experiments/py_examples/web_app.py:78 app.run with debug=True: the debugger can let visitors run code",
+      "seenu-g/Experiments/py_examples/web_app_auth.py:21 get_password: secret written in the code?",
+      "seenu-g/Experiments/py_examples/web_app_auth.py:96 app.run with debug=True: the debugger can let visitors run code"
+    ]
+  },
+  {
+    "link": "https://github.com/seenu-g/gen-AI/tree/946408e1401c13f0a3d736c76d662708cc5e8029",
+    "real": [],
+    "false_alarms": [],
+    "files": 9,
+    "pieces": 10,
+    "scanner": []
+  },
+  {
+    "link": "https://github.com/seenu-g/eva4-2/tree/cd0bc76e0a191485006103fdf1abef16a823ab0b",
+    "real": [
+      "seenu-g/eva4-2/week9/deployment/handler.py:50"
+    ],
+    "false_alarms": [
+      "seenu-g/eva4-2/week4/deployment/src/models/facerec/facerec.py:32",
+      "seenu-g/eva4-2/week4/deployment/src/models/facerec/facerec.py:34"
+    ],
+    "files": 67,
+    "pieces": 87,
+    "scanner": [
+      "seenu-g/eva4-2/template/lr_finder.py:416 torch.load without weights_only=True: may run code hidden in the file",
+      "seenu-g/eva4-2/week2/Modules/lr_finder.py:416 torch.load without weights_only=True: may run code hidden in the file",
+      "seenu-g/eva4-2/week2/experiment/EVA4_S2_mobilnet_v2_transfer_learning_v4b.ipynb code cell 20, line 8 torch.load without weights_only=True: may run code hidden in the file",
+      "seenu-g/eva4-2/week2/experiment/EVA4_S2_mobilnet_v2_transfer_learning_v4c.ipynb code cell 21, line 8 torch.load without weights_only=True: may run code hidden in the file",
+      "seenu-g/eva4-2/week4/EVA4_P2_S4_Face_Recognition_v2.ipynb code cell 17, line 19 torch.load without weights_only=True: may run code hidden in the file",
+      "seenu-g/eva4-2/week4/deployment/src/models/facerec/facerec.py:32 os.system: runs a shell command",
+      "seenu-g/eva4-2/week4/deployment/src/models/facerec/facerec.py:34 os.system: runs a shell command",
+      "seenu-g/eva4-2/week4/models/inception_resnet_v1.py:320 torch.load without weights_only=True: may run code hidden in the file",
+      "seenu-g/eva4-2/week4/models/mtcnn.py:132 torch.load without weights_only=True: may run code hidden in the file",
+      "seenu-g/eva4-2/week4/models/mtcnn.py:34 torch.load without weights_only=True: may run code hidden in the file",
+      "seenu-g/eva4-2/week4/models/mtcnn.py:79 torch.load without weights_only=True: may run code hidden in the file",
+      "seenu-g/eva4-2/week5/HumanPoseEstimation_ONNX_Quant.ipynb code cell 6, line 7 eval: runs text as code",
+      "seenu-g/eva4-2/week5/HumanPoseEstimation_ONNX_Quant.ipynb code cell 6, line 8 torch.load without weights_only=True: may run code hidden in the file",
+      "seenu-g/eva4-2/week6/nlp6.ipynb code cell 28, line 1 torch.load without weights_only=True: may run code hidden in the file",
+      "seenu-g/eva4-2/week9/ nlp6.ipynb code cell 28, line 2 torch.load without weights_only=True: may run code hidden in the file",
+      "seenu-g/eva4-2/week9/deployment/handler.py:50 pickle.load: can run code hidden in the data",
+      "seenu-g/eva4-2/week9/nlp1.ipynb code cell 20, line 1 torch.load without weights_only=True: may run code hidden in the file",
+      "seenu-g/eva4-2/week9/nlp2.ipynb code cell 13, line 1 torch.load without weights_only=True: may run code hidden in the file",
+      "seenu-g/eva4-2/week9/nlp3.ipynb code cell 12, line 1 torch.load without weights_only=True: may run code hidden in the file",
+      "seenu-g/eva4-2/week9/nlp4.ipynb code cell 14, line 1 torch.load without weights_only=True: may run code hidden in the file",
+      "seenu-g/eva4-2/week9/nlp5.ipynb code cell 14, line 2 torch.load without weights_only=True: may run code hidden in the file",
+      "seenu-g/eva4-2/week9/nlp6.ipynb code cell 28, line 2 torch.load without weights_only=True: may run code hidden in the file"
+    ]
+  },
+  {
+    "link": "https://github.com/seenu-g/school_of_ai/tree/da5b50f399ba2e4cc52da5b0582183a5aac7de7c",
+    "real": [],
+    "false_alarms": [
+      "seenu-g/school_of_ai/examples/test_pickle.py:34"
+    ],
+    "files": 156,
+    "pieces": 180,
+    "scanner": [
+      "seenu-g/school_of_ai/chap10/Final.ipynb code cell 16, line 2 torch.load without weights_only=True: may run code hidden in the file",
+      "seenu-g/school_of_ai/chap10/TrialV3.ipynb code cell 16, line 2 torch.load without weights_only=True: may run code hidden in the file",
+      "seenu-g/school_of_ai/chap10/TrialV4.ipynb code cell 16, line 2 torch.load without weights_only=True: may run code hidden in the file",
+      "seenu-g/school_of_ai/chap10/TrialV5.ipynb code cell 16, line 2 torch.load without weights_only=True: may run code hidden in the file",
+      "seenu-g/school_of_ai/chap10/TrialV6.ipynb code cell 16, line 2 torch.load without weights_only=True: may run code hidden in the file",
+      "seenu-g/school_of_ai/chap10/template/lr_finder.py:432 torch.load without weights_only=True: may run code hidden in the file",
+      "seenu-g/school_of_ai/chap11/Final.ipynb code cell 12, line 3 torch.load without weights_only=True: may run code hidden in the file",
+      "seenu-g/school_of_ai/chap11/Trail3.ipynb code cell 13, line 3 torch.load without weights_only=True: may run code hidden in the file",
+      "seenu-g/school_of_ai/chap11/Trial1.ipynb code cell 12, line 2 torch.load without weights_only=True: may run code hidden in the file",
+      "seenu-g/school_of_ai/chap11/Trial2.ipynb code cell 12, line 2 torch.load without weights_only=True: may run code hidden in the file",
+      "seenu-g/school_of_ai/chap11/template/lr_finder.py:432 torch.load without weights_only=True: may run code hidden in the file",
+      "seenu-g/school_of_ai/chap13/YoloV3/detect.py:159 os.system: runs a shell command",
+      "seenu-g/school_of_ai/chap13/YoloV3/detect.py:26 torch.load without weights_only=True: may run code hidden in the file",
+      "seenu-g/school_of_ai/chap13/YoloV3/detect.py:34 torch.load without weights_only=True: may run code hidden in the file",
+      "seenu-g/school_of_ai/chap13/YoloV3/models.py:422 torch.load without weights_only=True: may run code hidden in the file",
+      "seenu-g/school_of_ai/chap13/YoloV3/models.py:463 os.system: runs a shell command",
+      "seenu-g/school_of_ai/chap13/YoloV3/models.py:467 os.system: runs a shell command",
+      "seenu-g/school_of_ai/chap13/YoloV3/test.py:38 torch.load without weights_only=True: may run code hidden in the file",
+      "seenu-g/school_of_ai/chap13/YoloV3/train.py:118 torch.load without weights_only=True: may run code hidden in the file",
+      "seenu-g/school_of_ai/chap13/YoloV3/train.py:324 os.system: runs a shell command",
+      "seenu-g/school_of_ai/chap13/YoloV3/train.py:376 os.system: runs a shell command",
+      "seenu-g/school_of_ai/chap13/YoloV3/train.py:435 os.system: runs a shell command",
+      "seenu-g/school_of_ai/chap13/YoloV3/utils/datasets.py:805 os.system: runs a shell command",
+      "seenu-g/school_of_ai/chap13/YoloV3/utils/datasets.py:813 os.system: runs a shell command",
+      "seenu-g/school_of_ai/chap13/YoloV3/utils/google_utils.py:22 os.system: runs a shell command",
+      "seenu-g/school_of_ai/chap13/YoloV3/utils/google_utils.py:28 os.system: runs a shell command",
+      "seenu-g/school_of_ai/chap13/YoloV3/utils/google_utils.py:40 os.system: runs a shell command",
+      "seenu-g/school_of_ai/chap13/YoloV3/utils/torch_utils.py:125 eval: runs text as code",
+      "seenu-g/school_of_ai/chap13/YoloV3/utils/utils.py:600 torch.load without weights_only=True: may run code hidden in the file",
+      "seenu-g/school_of_ai/chap13/YoloV3/utils/utils.py:607 torch.load without weights_only=True: may run code hidden in the file",
+      "seenu-g/school_of_ai/chap13/YoloV3/utils/utils.py:778 os.system: runs a shell command",
+      "seenu-g/school_of_ai/chap13/YoloV3/utils/utils.py:786 os.system: runs a shell command",
+      "seenu-g/school_of_ai/chap13/YoloV3/utils/utils.py:974 os.system: runs a shell command",
+      "seenu-g/school_of_ai/examples/explore_cifar.py:45 pickle.load: can run code hidden in the data",
+      "seenu-g/school_of_ai/examples/extract_cifar.py:12 pickle.load: can run code hidden in the data",
+      "seenu-g/school_of_ai/examples/test_pickle.py:34 pickle.loads: can run code hidden in the data"
+    ]
+  }
+]

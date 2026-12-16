@@ -26,6 +26,7 @@ scanner.py    --> finds the files, splits long ones, marks risky lines (CPU)
 | `model.py` | The only file that talks to llama-server |
 | `reporter.py` | Collects the results and writes the report |
 | `prompts.py` | The instructions and the answer format |
+| `regression.py` | Compares with earlier results on real repositories, listed in `test_repos.json` |
 | `evaluate.py` | Scores the auditor on `samples/`, where the answers are known |
 | `samples/` | Unsafe and safe code for testing the auditor |
 | `parallel_code_auditor.py` | Old first version, no longer used |
@@ -114,6 +115,23 @@ This audits ten sample files with 12 known problems; six of the files are safe, 
 code. It scores the scanner, the model before and after checking, and the final report.
 Run it after changing the model or `prompts.py`. Small samples are a quick check, not proof
 that the auditor is reliable.
+
+## Test before every check-in
+
+```bash
+python3 regression.py            # scanner only, about a minute, no GPU needed
+python3 regression.py --model    # also the model, on the GPU server
+```
+
+This audits the four repositories in `test_repos.json` and prints `PASSED` or `FAILED` with
+the differences. Each link is fixed to one commit, so a difference comes from the auditor,
+not from new code. About 370 MB is downloaded per run, and always deleted again before the
+model starts.
+
+With `--model` it also checks that known real problems are still reported, and shows how
+many known false alarms remain. After an intended scanner change, save the new results with
+`--update` and check in `test_repos.json`. To add a repository, add its link there with
+empty results, then use `--update`.
 
 ## Limits
 
