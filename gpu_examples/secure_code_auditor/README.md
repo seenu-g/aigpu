@@ -49,7 +49,8 @@ curl -L -C - -O https://huggingface.co/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF
 Then leave this running in its own terminal. No admin rights are needed.
 
 ```bash
-llama-server -m ~/models/Qwen3-Coder-30B-A3B-Instruct-Q4_K_M.gguf -ngl 99 -np 4 -c 32768
+cd ~/llama.cpp
+./build/bin/llama-server -m ~/models/Qwen3-Coder-30B-A3B-Instruct-Q4_K_M.gguf -ngl 99 -np 4 -c 32768 --port 8081
 ```
 
 | Option | Meaning |
@@ -58,12 +59,39 @@ llama-server -m ~/models/Qwen3-Coder-30B-A3B-Instruct-Q4_K_M.gguf -ngl 99 -np 4 
 | `-ngl 99` | Put all of the model's layers on the GPU |
 | `-np 4` | 4 slots, so 4 requests are answered at once |
 | `-c 32768` | Total context, shared by the slots: 4 x 8192 tokens |
+| `--port 8081` | Port to listen on. The default, 8080, is often taken |
 
 For another number of slots, set `-c` to slots x 8192. Check the startup messages:
 they should say that all layers were offloaded to the GPU. The auditor cannot
 check this for you.
 
+In a second terminal, check that it is ready. It should answer `{"status":"ok"}`:
+
+```bash
+curl http://127.0.0.1:8081/health
+```
+
+To stop it, press `Ctrl+C` in its terminal. To keep it running after you log out, start it
+in the background instead:
+
+```bash
+cd ~/llama.cpp
+nohup ./build/bin/llama-server -m ~/models/Qwen3-Coder-30B-A3B-Instruct-Q4_K_M.gguf -ngl 99 -np 4 -c 32768 --port 8081 > ~/llama-server.log 2>&1 &
+echo $! > ~/llama-server.pid
+```
+
+Its messages are then in `~/llama-server.log`. Stop it with `kill $(cat ~/llama-server.pid)`.
+
 ## Run
+
+Tell the auditor where the server is, once in each new terminal. Without this it tries
+port 8080.
+
+```bash
+export LLAMA_URL=http://127.0.0.1:8081
+```
+
+Then:
 
 ```bash
 python3 orchestrator.py ~/aigpu/first
@@ -81,13 +109,6 @@ its `.py` and `.ipynb` files are unpacked, and none of its code is run. Private 
 | `--workers` | Pieces to review at once | 4 |
 | `--hints` | Show the scanner's hints to the model | Not shown |
 | `--output` | Where to save the report | A dated file in `output/` |
-
-If the server is not at `http://127.0.0.1:8080`, for example because that port is
-taken, start it with `--port 8081` and tell the auditor:
-
-```bash
-export LLAMA_URL=http://127.0.0.1:8081
-```
 
 ## Reading the report
 
