@@ -3,15 +3,17 @@
     python3 evaluate.py
     python3 evaluate.py --hints
 
-Scores the scanner alone, the model alone, and both together as in the report.
+Scores the scanner, the model before and after checking, and the final report.
 """
 import argparse
 import asyncio
+from datetime import datetime
 from pathlib import Path
 
+import model
 import orchestrator
+import runlog
 import scanner
-import worker
 
 SAMPLES = Path(__file__).with_name("samples")
 
@@ -34,9 +36,15 @@ ANSWERS = {
         "hashlib.md5(": "weak password hash",
         "random.choice(": "predictable reset code",
     },
+    "mail_report.py": {
+        "server.login(": "password in the code",
+    },
     "queries.py": {},
     "reports.py": {},
     "training_text.py": {},
+    "contacts.py": {},
+    "copy_files.py": {},
+    "word_count.py": {},
 }
 NEAR = 2  # a finding this many lines away still counts
 
@@ -74,20 +82,28 @@ def main() -> None:
     parser.add_argument("--hints", action="store_true",
                         help="show the scanner's hints to the model (it found less with them)")
     args = parser.parse_args()
+    with runlog.save("evaluate", datetime.now()):
+        run(args)
 
+
+def run(args: argparse.Namespace) -> None:
     expected = expected_lines()
     pieces = [piece for name in ANSWERS for piece in scanner.scan(SAMPLES / name)[0]]
-    print(f"Model: {worker.check_server(args.workers)}")
-    results = asyncio.run(orchestrator.review_all(pieces, args.workers, args.hints))
+    print(f"Model: {model.check_server(args.workers)}")
+    reviews, checks = asyncio.run(orchestrator.audit(pieces, args.workers, args.hints))
 
     hints = {(Path(p["file"]).name, h["line"]) for p in pieces for h in p["hints"]}
-    findings = {(Path(r["piece"]["file"]).name, f["line"] or 0) for r in results for f in r["findings"]}
-    score("Scanner alone", hints, expected)
-    score("Model with hints" if args.hints else "Model alone", findings, expected)
-    score("Both together", hints | findings, expected)
-    failed = sum(bool(r["error"]) for r in results)
+    def places(results: list[dict]) -> set[tuple[str, int]]:
+        return {(Path(c["piece"]["file"]).name, c["finding"]["line"] or 0) for c in results}
+
+    kept = places([c for c in checks if c["real"]])
+    score("Scanner", hints, expected)
+    score("Model, before checking", places(checks), expected)
+    score("Model, after checking", kept, expected)
+    score("Final report (scanner + checked model)", hints | kept, expected)
+    failed = sum(bool(r["error"]) for r in reviews + checks)
     if failed:
-        print(f"\n{failed} pieces failed, so the model's score is incomplete.")
+        print(f"\n{failed} requests failed, so the model's score is incomplete.")
 
 
 if __name__ == "__main__":

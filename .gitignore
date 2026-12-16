@@ -1,2 +1,3 @@
 __pycache__/
 gpu_examples/primes_hip/prime_count
+gpu_examples/secure_code_auditor/output/

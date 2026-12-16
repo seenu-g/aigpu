@@ -1,12 +1,16 @@
 # Security audit of Python files, using a model on the GPU
 
 Finds every Python file and Jupyter notebook in a folder or a GitHub repository, has a language model review them in parallel
-on the GPU, and prints one report ranked by severity.
+on the GPU, has it check its own findings, and prints one report ranked by severity.
+
+The steps are fixed in code. The model is asked for judgement in two of them, and never
+decides what happens next.
 
 ```
 source.py     --> opens the folder, or downloads the GitHub repository
 scanner.py    --> finds the files, splits long ones, marks risky lines (CPU)
   worker.py   --> the model reviews each piece (GPU), several at once
+  checker.py  --> the model tries to disprove each finding (GPU), several at once
   reporter.py --> shows progress, then the ranked report
 ```
 
@@ -16,7 +20,10 @@ scanner.py    --> finds the files, splits long ones, marks risky lines (CPU)
 | `source.py` | Opens a folder, or downloads a repository and deletes it afterwards |
 | `scanner.py` | Ordinary code: finds files and marks lines such as `os.system` |
 | `notebook.py` | Turns the code cells of a notebook into Python for the scanner |
-| `worker.py` | Sends one piece to the model and checks the answer |
+| `worker.py` | Has the model review one piece |
+| `checker.py` | Has the model try to disprove one finding |
+| `runlog.py` | Saves what a run prints in `output/` |
+| `model.py` | The only file that talks to llama-server |
 | `reporter.py` | Collects the results and writes the report |
 | `prompts.py` | The instructions and the answer format |
 | `evaluate.py` | Scores the auditor on `samples/`, where the answers are known |
@@ -72,7 +79,7 @@ its `.py` and `.ipynb` files are unpacked, and none of its code is run. Private 
 | --- | --- | --- |
 | `--workers` | Pieces to review at once | 4 |
 | `--hints` | Show the scanner's hints to the model | Not shown |
-| `--output` | Also save the report to this file | Not saved |
+| `--output` | Where to save the report | A dated file in `output/` |
 
 If the server is not at `http://127.0.0.1:8080`, for example because that port is
 taken, start it with `--port 8081` and tell the auditor:
@@ -83,13 +90,18 @@ export LLAMA_URL=http://127.0.0.1:8081
 
 ## Reading the report
 
-- **Findings from the model** are leads to check by hand. The model can miss
+- **Problems that survived checking** are leads to check by hand. The model can miss
   problems and raise false alarms.
+- **Rejected by the checker** lists the rest, with the reason. Skim it, because the checker
+  can be wrong too. A finding that could not be checked is kept, never dropped.
 - **Lines marked by the scanner** are listed separately, so a risky line stays
   visible even if the model dismissed it.
 - **Not fully checked** lists anything that failed. Do not assume it is safe.
 
-The report may quote secrets found in the code, so take care where you share it.
+Every run saves its report in `output/`, for example `output/2026-12-16_10-30-00_audit.md`.
+Everything printed during a run, including `evaluate.py` scores and errors, is saved
+next to it in a `.log` file. Both may quote secrets found in the code, so git ignores the
+folder. Take care where you share them.
 
 ## Check how good it is
 
@@ -98,10 +110,10 @@ python3 evaluate.py
 python3 evaluate.py --hints
 ```
 
-This audits six sample files with 11 known problems; three of the files are safe. It
-prints what was found, what was missed and the false alarms, for the scanner alone, the
-model alone, and both together. Run it after changing the model or `prompts.py`. Six small files are a
-quick check, not proof that the auditor is reliable.
+This audits ten sample files with 12 known problems; six of the files are safe, everyday
+code. It scores the scanner, the model before and after checking, and the final report.
+Run it after changing the model or `prompts.py`. Small samples are a quick check, not proof
+that the auditor is reliable.
 
 ## Limits
 
@@ -123,7 +135,9 @@ Radeon 8060S, llama.cpp, Qwen3-Coder-30B Q4_K_M, 4 slots, 20 files in 23 pieces.
 reads many words at once, so one request can already fill the GPU. Extra workers should
 help more when the answers are long, because answers are written one word at a time.
 
-Score from `evaluate.py` (6 files, 11 known problems):
+### Before the checker was added
+
+On the first six samples (11 known problems):
 
 | | Found | False alarms |
 | --- | --- | --- |
@@ -132,6 +146,9 @@ Score from `evaluate.py` (6 files, 11 known problems):
 | Model, without hints | 10 of 11 | 0 |
 | Scanner and model without hints, together | 11 of 11 | 0 |
 
-**The two work better independently.** Shown the hints, the model confirmed them and missed
-two other problems. Without them it found both, and the one it then missed is always caught
-by the scanner. So hints are off by default. This rests on few runs and small samples.
+**The two work better independently**, so hints are off by default.
+
+On real code (80 pieces of old Python examples, 88.4 s with 4 workers), the model raised 25
+findings. Checked by hand, one was clearly a real security problem, one was minor, and 23
+were false alarms or ordinary bugs. The samples had been too easy. That is why the checker
+and the everyday samples were added. The new version has not been measured yet.

@@ -5,9 +5,12 @@ Exact, fast, ordinary code. No model and no GPU.
 import ast
 import os
 import re
+import warnings
 from pathlib import Path
 
 import notebook
+
+warnings.filterwarnings("ignore", category=SyntaxWarning)  # about the audited code, not ours
 
 FILE_TYPES = (".py", ".ipynb")
 SKIP_FOLDERS = {".git", "__pycache__", "node_modules", "build", "dist", "site-packages", ".ipynb_checkpoints"}
@@ -29,6 +32,9 @@ RISKY_CALLS = {
     "hashlib.sha1": "weak hash",
 }
 SECRET_NAME = re.compile(r"(^|_)(password|passwd|secret|api_?key|access_token|auth_token|private_key)$", re.I)
+# Used line by line when a file is not valid Python 3 and cannot be read properly.
+SECRET_TEXT = re.compile(r"""\.(authenticate|login)\([^,#]+,\s*["'][^"']+["']"""
+                         r"""|^[^#]*(password|passwd|secret|api_?key|access_token|auth_token)\s*=\s*["'][^"']+["']""", re.I)
 
 
 def find_files(folder: str) -> list[Path]:
@@ -63,6 +69,9 @@ def check_call(node: ast.Call, names: dict[str, str]) -> str | None:
 
     if name in RISKY_CALLS:
         return f"{name}: {RISKY_CALLS[name]}"
+    if name.endswith((".authenticate", ".login")) and len(node.args) > 1 \
+            and isinstance(node.args[1], ast.Constant) and isinstance(node.args[1].value, str):
+        return f"{name}: password written in the code?"
     if name == "yaml.load" and "SafeLoader" not in ast.unparse(node):
         return "yaml.load: can run code hidden in the data"
     if name == "torch.load" and options.get("weights_only") != "True":
@@ -152,8 +161,12 @@ def scan(path: Path) -> tuple[list[dict], str | None]:
         tree = ast.parse(code)
         hints, points = find_hints(tree), cut_points(tree)
     except (SyntaxError, ValueError, RecursionError) as error:
-        note = f"not valid Python ({error}), so there are no scanner hints"
+        note = f"not valid Python 3 ({error}), so the scanner only looked for passwords"
     points |= {line for line, _ in cells}
+    if note:
+        seen = {h["line"] for h in hints}
+        hints += [{"line": n, "hint": "password written in the code?"}
+                  for n, line in enumerate(text.split("\n"), 1) if n not in seen and SECRET_TEXT.search(line)]
 
     if not text.strip():
         return [], note

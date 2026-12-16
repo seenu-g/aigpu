@@ -56,5 +56,5 @@ def read(text: str) -> tuple[str, str, list[tuple[int, int]], str | None]:
         line += code.count("\n") + 2
     note = None
     if broken:
-        note = f"no scanner hints for code cells {', '.join(map(str, broken))} (not valid Python)"
+        note = f"the scanner only looked for passwords in code cells {', '.join(map(str, broken))} (not valid Python)"
     return "\n".join(shown), "\n".join(parsed), starts, note
